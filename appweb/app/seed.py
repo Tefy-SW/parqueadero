@@ -2,11 +2,15 @@ import hashlib
 import logging
 import os
 import time
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
 
 from sqlalchemy.exc import OperationalError
 
 from .config import generar_puestos, settings
-from .database import Base, SessionLocal, engine
+from .database import SessionLocal
 from .models import Espacio, Usuario
 
 log = logging.getLogger("appweb.seed")
@@ -21,7 +25,8 @@ def hash_password(password: str, salt: bytes = None) -> str:
 def init_db(reintentos: int = 30):
     for intento in range(1, reintentos + 1):
         try:
-            Base.metadata.create_all(engine)
+            configuracion = Config(str(Path(__file__).resolve().parent.parent / "alembic.ini"))
+            command.upgrade(configuracion, "head")
             break
         except OperationalError:
             log.warning("BDD no lista (%s/%s)", intento, reintentos)
