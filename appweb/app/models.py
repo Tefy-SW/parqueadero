@@ -31,7 +31,7 @@ class RegistroParqueo(Base):
     id = Column(Integer, primary_key=True)
     placa = Column(String(12), nullable=False, index=True)
     fecha_entrada = Column(DateTime(timezone=True), nullable=False, default=ahora)
-    fecha_salida = Column(DateTime(timezone=True))
+    fecha_salida = Column(DateTime(timezone=True), index=True)
     espacio_id = Column(Integer, ForeignKey("espacios.id"), nullable=False)
     costo = Column(Numeric(10, 2))
     referencia_pago = Column(String(60))
