@@ -1,0 +1,67 @@
+# Parqueadero Inteligente - orquestacion local
+# Uso:  docker compose up --build        (UI en http://localhost:8080)
+# Escalar AppWeb tras el gateway: docker compose up --build --scale appweb=2
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: parking
+      POSTGRES_PASSWORD: parking
+      POSTGRES_DB: parking
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U parking -d parking"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  app2_mock:            # App 2 (Mockus): simulador de sensores y brazos
+    build: ./app2_mock
+    environment:
+      TOTAL_ESPACIOS: "200"
+      ZONAS: "S1,S2,S3"
+      INICIAL_OCUPADOS: "30"
+    ports:
+      - "8002:8002"     # expuesto solo para pruebas directas
+
+  app1_pagos:           # App 1: pagos / facturacion
+    build: ./app1_pagos
+    ports:
+      - "8001:8001"
+
+  appweb:               # Servicio web central
+    build: ./appweb
+    environment:
+      DATABASE_URL: postgresql+psycopg2://parking:parking@db:5432/parking
+      MOCK_URL: http://app2_mock:8002
+      PAGOS_URL: http://app1_pagos:8001
+      TOTAL_ESPACIOS: "200"
+      ZONAS: "S1,S2,S3"
+      TARIFA_HORA: "1.00"
+      MINUTOS_GRATIS: "5"
+      FRACCION_MIN: "15"
+      SYNC_INTERVAL: "2"
+      MOCK_FALLOS_MAX: "3"
+      BRAZO_TIMEOUT: "30"
+    depends_on:
+      db:
+        condition: service_healthy
+      app2_mock:
+        condition: service_started
+      app1_pagos:
+        condition: service_started
+
+  gateway:              # Gateway / balanceador + hosting del frontend
+    image: nginx:1.27-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
+    depends_on:
+      - appweb
+      - app2_mock
+
+volumes:
+  pgdata:

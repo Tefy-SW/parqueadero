@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Porteria - Parqueadero Inteligente</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>Parqueadero Inteligente</h1>
+  <nav><a href="index.html" class="activo">Porteria</a><a href="dashboard.html">Panel de ocupacion</a></nav>
+  <span id="estado-mock" class="estado-mock">Conectando...</span>
+</header>
+<main>
+  <section class="kpis" aria-label="Resumen">
+    <div class="kpi"><b id="k-total">-</b><span>Total</span></div>
+    <div class="kpi libre"><b id="k-disp">-</b><span>Disponibles</span></div>
+    <div class="kpi ocupado"><b id="k-ocup">-</b><span>Ocupados</span></div>
+  </section>
+  <div class="grid">
+    <section class="card">
+      <h2>Registrar vehiculo</h2>
+      <div class="fila">
+        <div><label for="rid">ID</label><input id="rid" readonly placeholder="Se asigna al registrar"></div>
+        <div><label for="fecha">Fecha y hora</label><input id="fecha" readonly></div>
+      </div>
+      <label for="placa">Placa del vehiculo</label>
+      <input id="placa" maxlength="12" autocomplete="off" placeholder="ABC-1234">
+      <label for="puesto">Puesto</label>
+      <select id="puesto"><option value="">Asignar automaticamente</option></select>
+
+      <div class="captura">
+        <video id="video" autoplay playsinline muted hidden></video>
+        <canvas id="foto" hidden></canvas>
+        <div class="acciones">
+          <button type="button" class="suave" id="btn-camara">Activar camara</button>
+          <button type="button" class="suave" id="btn-capturar" disabled>Capturar foto</button>
+        </div>
+        <p class="nota">La foto queda de evidencia. La lectura automatica de placa (OCR) es una mejora pendiente: escriba la placa.</p>
+      </div>
+
+      <div class="acciones">
+        <button class="primario" id="btn-entrada">Registrar entrada y abrir brazo</button>
+        <button class="suave" id="btn-abrir">Abrir brazo del puesto</button>
+      </div>
+      <div id="msg" class="msg" role="status"></div>
+    </section>
+
+    <div>
+      <section class="card">
+        <h2>Vehiculos dentro</h2>
+        <div id="activos"></div>
+      </section>
+      <section class="card">
+        <h2>Eventos del brazo</h2>
+        <ul class="eventos" id="eventos"></ul>
+      </section>
+    </div>
+  </div>
+</main>
+<script src="js/api.js"></script>
+<script src="js/porteria.js"></script>
+</body>
+</html>

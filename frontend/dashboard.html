@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de ocupacion - Parqueadero Inteligente</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <h1>Parqueadero Inteligente</h1>
+  <nav><a href="index.html">Porteria</a><a href="dashboard.html" class="activo">Panel de ocupacion</a></nav>
+  <span id="estado-mock" class="estado-mock">Conectando...</span>
+</header>
+<main>
+  <div id="banner" class="banner" role="alert">Sin lectura de sensores: los puestos se muestran como desconocidos y los brazos de entrada estan bloqueados.</div>
+  <section class="kpis" aria-label="Resumen">
+    <div class="kpi"><b id="k-total">-</b><span id="k-titulo">Total</span></div>
+    <div class="kpi ocupado"><b id="k-ocup">-</b><span>Ocupados</span></div>
+    <div class="kpi libre"><b id="k-libres">-</b><span>Libres</span></div>
+    <div class="kpi reservado"><b id="k-res">-</b><span>Reservados (con registro)</span></div>
+    <div class="kpi desconocido"><b id="k-desc">-</b><span>Sin lectura</span></div>
+  </section>
+  <div class="leyenda">
+    <span><i style="background:var(--libre)"></i>Libre</span><span><i style="background:var(--ocupado)"></i>Ocupado</span>
+    <span><i style="background:var(--reservado)"></i>Reservado</span><span><i style="background:var(--desconocido)"></i>Sin lectura</span>
+    <span><i style="background:#fff;outline:3px solid var(--linea)"></i>Brazo abierto</span>
+  </div>
+  <section class="plano" id="plano" aria-label="Plano por zonas"></section>
+
+  <section class="card" style="margin-top:1.2rem">
+    <h2>Simulador de sensores (App 2)</h2>
+    <div class="sim">
+      <button id="btn-auto" class="primario">Iniciar vehiculos automaticos</button>
+      <button id="btn-falla" class="peligro">Simular caida del Mock</button>
+      <button id="btn-reset" class="suave">Reiniciar sensores</button>
+      <span id="sim-estado" class="nota"></span>
+    </div>
+    <p class="nota">Haga clic en cualquier puesto del plano para alternar su sensor entre libre y ocupado.</p>
+    <div id="msg" class="msg" role="status"></div>
+  </section>
+</main>
+<script src="js/api.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>
