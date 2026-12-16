@@ -1,56 +1,111 @@
-"""Bucle que lee los sensores del Mock, actualiza la BDD y cierra brazos. Es la unica fuente
-del estado LIBRE/OCUPADO. Si el Mock cae, los puestos pasan a DESCONOCIDO (estado seguro)."""
+"""Un lector por base PostgreSQL. SQLite admite un lector local por proceso."""
 import asyncio
 import logging
+from threading import Event, Lock
 
-from sqlalchemy import update
+from sqlalchemy import select, text
+from sqlalchemy.orm import Session
 
 from ..config import settings
-from ..database import SessionLocal
+from ..database import engine
 from ..models import DESCONOCIDO, Espacio, EventoBrazo, ahora
 from .brazo import procesar_cierres
-from .mock_client import MockError, mock
+from .mock_client import LecturaParcial, MockError, mock
 
 log = logging.getLogger("appweb.sync")
+_LOCK_SYNC = 0x4252415A  # "BRAZ", reservado para este servicio en esta base
+_local = Lock()
 
 
-def aplicar_estados(sensores):
-    with SessionLocal() as db:
-        mapa = {e.mock_sensor_id: e for e in db.query(Espacio).all()}
-        for s in sensores:
-            e = mapa.get(s["puesto"])
-            if e and e.estado != s["estado"]:
-                e.estado, e.actualizado_en = s["estado"], ahora()
-        db.commit()
-        procesar_cierres(db)
+def _aplicar(db, fiables):
+    estados = {s["puesto"]: s["estado"] for s in fiables}
+    for e in db.scalars(select(Espacio).order_by(Espacio.id)):
+        estado = estados.get(e.mock_sensor_id, DESCONOCIDO)
+        if e.estado != estado:
+            e.estado, e.actualizado_en = estado, ahora()
 
 
-def registrar_cambio(online: bool, previo):
-    with SessionLocal() as db:
-        if online:
-            accion, detalle = "MOCK_RECUPERADO", "Se restablecio la comunicacion con el Mock"
+def _transicion(db, online):
+    accion = "MOCK_RECUPERADO" if online else "MOCK_DESCONECTADO"
+    ultima = db.scalar(select(EventoBrazo.accion).where(EventoBrazo.espacio_id.is_(None),
+                       EventoBrazo.accion.in_(("MOCK_RECUPERADO", "MOCK_DESCONECTADO")))
+                       .order_by(EventoBrazo.id.desc()).limit(1))
+    if ultima != accion:
+        db.add(EventoBrazo(accion=accion, detalle="Inventario disponible" if online
+                           else "Inventario sin respuesta confiable"))
+        log.info("%s", accion)
+
+
+def _ciclo(db, fallos, reconciliar, detener):
+    esperados = set(db.scalars(select(Espacio.mock_sensor_id)))
+    db.commit()
+    muestra = ahora()
+    try:
+        sensores = mock.listar_sensores(esperados)
+    except LecturaParcial as exc:
+        # Cada identificador ambiguo o ausente pasa a DESCONOCIDO en esta misma muestra.
+        sensores = exc.fiables
+        fallos += 1
+    except MockError:
+        fallos += 1
+        sensores = [] if fallos >= settings.MOCK_FALLOS_MAX else None
+    else:
+        reconciliar |= fallos > 0
+        fallos = 0
+    if sensores is not None:
+        _aplicar(db, sensores)
+    if fallos == 0 or fallos >= settings.MOCK_FALLOS_MAX:
+        _transicion(db, fallos == 0)
+    db.commit()
+    if fallos == 0:
+        completo = procesar_cierres(db, reconciliar, detener, muestra)
+        reconciliar = not completo
+    else:
+        procesar_cierres(db, detener=detener, muestra=muestra, usar_sensor=bool(sensores))
+    return fallos, reconciliar
+
+
+def _lider(detener):
+    with engine.connect() as conexion:
+        pg = conexion.dialect.name == "postgresql"
+        if pg:
+            try:
+                adquirido = conexion.scalar(text("SELECT pg_try_advisory_lock(:clave)"), {"clave": _LOCK_SYNC})
+                conexion.commit()
+            except Exception:
+                conexion.invalidate()
+                raise
         else:
-            accion, detalle = "MOCK_DESCONECTADO", "Mock sin respuesta: puestos en estado DESCONOCIDO, brazos bloqueados"
-            db.execute(update(Espacio).values(estado=DESCONOCIDO))
-        db.add(EventoBrazo(espacio_id=None, accion=accion, detalle=detalle))
-        db.commit()
-    (log.info if online else log.error)("%s", detalle)
+            adquirido = _local.acquire(blocking=False)
+        if not adquirido:
+            return
+        try:
+            fallos, reconciliar = 0, True
+            while not detener.is_set():
+                with Session(bind=conexion) as db:
+                    fallos, reconciliar = _ciclo(db, fallos, reconciliar, detener)
+                detener.wait(settings.SYNC_INTERVAL)
+        finally:
+            if pg:
+                # Descartar la conexión física libera el lock, incluso con la transacción abortada.
+                conexion.invalidate()
+            else:
+                _local.release()
 
 
 async def bucle_sincronizacion():
-    previo = None
-    while True:
+    detener = Event()
+    while settings.RUN_SYNC:
+        tarea = asyncio.create_task(asyncio.to_thread(_lider, detener))
         try:
-            sensores = await asyncio.to_thread(mock.listar_sensores)
-            await asyncio.to_thread(aplicar_estados, sensores)
-        except MockError:
-            pass                      # ya contado en mock_client; el estado se evalua abajo
-        except Exception:             # nunca matar el bucle
-            log.exception("error inesperado en la sincronizacion")
-        if mock.online != previo:
+            await asyncio.shield(tarea)
+        except asyncio.CancelledError:
+            detener.set()
             try:
-                await asyncio.to_thread(registrar_cambio, mock.online, previo)
+                await tarea
             except Exception:
-                log.exception("no se pudo registrar el cambio de estado del Mock")
-            previo = mock.online
+                log.exception("Error del lector durante la cancelación")
+            raise
+        except Exception:
+            log.exception("Ciclo interrumpido; se disputará nuevamente el liderazgo")
         await asyncio.sleep(settings.SYNC_INTERVAL)
