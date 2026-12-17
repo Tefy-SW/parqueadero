@@ -11,6 +11,7 @@ log = logging.getLogger("pagos")
 
 app = FastAPI(title="App 1 - Pagos y facturacion")
 PAGOS: dict[str, dict] = {}
+POR_REGISTRO: dict[int, str] = {}
 ESTADO = {"falla": False}
 
 
@@ -22,11 +23,17 @@ class PagoIn(BaseModel):
 
 @app.post("/pagos", status_code=201)
 def cobrar(pago: PagoIn):
+    if pago.registro_id in POR_REGISTRO:
+        anterior = PAGOS[POR_REGISTRO[pago.registro_id]]
+        if anterior["placa"] != pago.placa or anterior["monto"] != pago.monto:
+            raise HTTPException(409, "El registro ya tiene un pago con datos diferentes")
+        return anterior
     if ESTADO["falla"]:
         raise HTTPException(503, "Pasarela de pagos en falla simulada")
     referencia = f"FAC-{uuid.uuid4().hex[:10].upper()}"
     PAGOS[referencia] = {**pago.model_dump(), "referencia": referencia, "estado": "APROBADO",
                          "fecha": datetime.now(timezone.utc).isoformat()}
+    POR_REGISTRO[pago.registro_id] = referencia
     log.info("pago aprobado %s placa=%s monto=%.2f", referencia, pago.placa, pago.monto)
     return PAGOS[referencia]
 

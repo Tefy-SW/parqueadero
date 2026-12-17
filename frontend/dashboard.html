@@ -1,46 +1,149 @@
 <!doctype html>
 <html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Panel de ocupacion - Parqueadero Inteligente</title>
-<link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-<header>
-  <h1>Parqueadero Inteligente</h1>
-  <nav><a href="index.html">Porteria</a><a href="dashboard.html" class="activo">Panel de ocupacion</a></nav>
-  <span id="estado-mock" class="estado-mock">Conectando...</span>
-</header>
-<main>
-  <div id="banner" class="banner" role="alert">Sin lectura de sensores: los puestos se muestran como desconocidos y los brazos de entrada estan bloqueados.</div>
-  <section class="kpis" aria-label="Resumen">
-    <div class="kpi"><b id="k-total">-</b><span id="k-titulo">Total</span></div>
-    <div class="kpi ocupado"><b id="k-ocup">-</b><span>Ocupados</span></div>
-    <div class="kpi libre"><b id="k-libres">-</b><span>Libres</span></div>
-    <div class="kpi reservado"><b id="k-res">-</b><span>Reservados (con registro)</span></div>
-    <div class="kpi desconocido"><b id="k-desc">-</b><span>Sin lectura</span></div>
-  </section>
-  <div class="leyenda">
-    <span><i style="background:var(--libre)"></i>Libre</span><span><i style="background:var(--ocupado)"></i>Ocupado</span>
-    <span><i style="background:var(--reservado)"></i>Reservado</span><span><i style="background:var(--desconocido)"></i>Sin lectura</span>
-    <span><i style="background:#fff;outline:3px solid var(--linea)"></i>Brazo abierto</span>
-  </div>
-  <section class="plano" id="plano" aria-label="Plano por zonas"></section>
-
-  <section class="card" style="margin-top:1.2rem">
-    <h2>Simulador de sensores (App 2)</h2>
-    <div class="sim">
-      <button id="btn-auto" class="primario">Iniciar vehiculos automaticos</button>
-      <button id="btn-falla" class="peligro">Simular caida del Mock</button>
-      <button id="btn-reset" class="suave">Reiniciar sensores</button>
-      <span id="sim-estado" class="nota"></span>
-    </div>
-    <p class="nota">Haga clic en cualquier puesto del plano para alternar su sensor entre libre y ocupado.</p>
-    <div id="msg" class="msg" role="status"></div>
-  </section>
-</main>
-<script src="js/api.js"></script>
-<script src="js/dashboard.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#142d37" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23142d37'/%3E%3Ctext x='32' y='47' text-anchor='middle' font-size='44' font-family='sans-serif' fill='%23cceecf'%3EP%3C/text%3E%3C/svg%3E"
+    />
+    <title>Dashboard · Parqueadero Inteligente</title>
+    <link rel="stylesheet" href="css/dashboard.css" />
+  </head>
+  <body>
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <header class="cabecera">
+      <a class="marca" href="dashboard.html"
+        ><span class="logo" aria-hidden="true">P</span
+        ><span>Parqueadero <strong>Inteligente</strong></span></a
+      >
+      <nav aria-label="Principal">
+        <a href="index.html">Portería</a
+        ><a href="dashboard.html" aria-current="page">Dashboard</a>
+      </nav>
+      <span id="estado-mock" class="estado-mock" role="status"
+        >Conectando sensores…</span
+      >
+    </header>
+    <main id="contenido">
+      <div class="titulo">
+        <div>
+          <p class="eyebrow">MONITOREO DEL PARQUEADERO</p>
+          <h1>Panel de ocupación</h1>
+          <p class="nota">
+            Disponibilidad, sensores y circulación en un solo lugar.
+          </p>
+        </div>
+        <div class="actualizacion">
+          <span id="actualizado">Esperando primera lectura</span
+          ><button id="btn-refresh" type="button">Actualizar ahora</button>
+        </div>
+      </div>
+      <div id="banner" class="banner" role="alert" hidden></div>
+      <section class="kpis" aria-label="Resumen del parqueadero">
+        <article class="kpi">
+          <span id="k-titulo">Capacidad total</span><b id="k-total">—</b
+          ><small>Puestos registrados</small>
+        </article>
+        <article class="kpi libre">
+          <span>Libres</span><b id="k-libres">—</b
+          ><small id="disponibles">Esperando sensores</small>
+        </article>
+        <article class="kpi ocupado">
+          <span>Ocupados</span><b id="k-ocup">—</b
+          ><small>Vehículos detectados</small>
+        </article>
+        <article class="kpi reservado">
+          <span>Reservados</span><b id="k-res">—</b
+          ><small>Libres con registro activo</small>
+        </article>
+        <article class="kpi desconocido">
+          <span>Sin lectura</span><b id="k-desc">—</b
+          ><small>Estado desconocido</small>
+        </article>
+      </section>
+      <section class="card" aria-labelledby="plano-titulo">
+        <div class="seccion-titulo">
+          <div>
+            <p class="eyebrow">DISTRIBUCIÓN POR ZONAS</p>
+            <h2 id="plano-titulo">Plano del parqueadero</h2>
+          </div>
+          <div class="ocupacion">
+            <span id="ocupacion-texto">Ocupación pendiente</span
+            ><progress
+              id="ocupacion"
+              max="100"
+              value="0"
+              aria-label="Porcentaje de ocupación"
+            ></progress>
+          </div>
+        </div>
+        <div class="herramientas">
+          <label for="zona-filtro"
+            >Zona
+            <select id="zona-filtro">
+              <option value="">Todas las zonas</option>
+            </select></label
+          ><label for="buscar"
+            >Buscar puesto o placa
+            <input
+              id="buscar"
+              type="search"
+              placeholder="Ej. S1-001"
+              autocomplete="off" /></label
+          ><span id="resultado" class="nota"></span>
+        </div>
+        <ul class="leyenda" aria-label="Estados">
+          <li><i class="libre"></i>✓ Libre</li>
+          <li><i class="ocupado"></i>● Ocupado</li>
+          <li><i class="reservado"></i>R Reservado</li>
+          <li><i class="desconocido"></i>? Sin lectura</li>
+          <li>↗ Brazo abierto</li>
+        </ul>
+        <p class="nota" id="ayuda-plano">
+          Selecciona un puesto para alternar su sensor. Usa Tab para entrar a
+          cada zona, flechas para recorrerla y Enter o Espacio para cambiar el
+          sensor.
+        </p>
+        <section
+          class="plano"
+          id="plano"
+          aria-label="Puestos por zona"
+          aria-describedby="ayuda-plano"
+        >
+          <p class="vacio">Cargando puestos…</p>
+        </section>
+      </section>
+      <section class="card simulador" aria-labelledby="sim-titulo">
+        <div class="seccion-titulo">
+          <div>
+            <p class="eyebrow">ENTORNO DE SIMULACIÓN · APP 2</p>
+            <h2 id="sim-titulo">Control de sensores</h2>
+          </div>
+          <span id="sim-estado" class="nota" role="status"
+            >Consultando simulador…</span
+          >
+        </div>
+        <p class="nota">
+          Estos controles modifican el Mock del proyecto. Los cambios llegan al
+          plano después del ciclo de sincronización del servicio central.
+        </p>
+        <div class="sim">
+          <button id="btn-auto" class="primario" disabled>
+            Iniciar vehículos automáticos</button
+          ><button id="btn-falla" class="peligro" disabled>
+            Simular caída del Mock</button
+          ><button id="btn-reset" disabled>Reiniciar sensores</button>
+        </div>
+        <div id="msg" class="msg" role="status" aria-live="polite"></div>
+      </section>
+      <footer>
+        Parqueadero Inteligente
+        <span>Actualización automática cada 2 segundos</span>
+      </footer>
+    </main>
+    <script src="js/api.js"></script>
+    <script src="js/dashboard.js"></script>
+  </body>
 </html>
