@@ -1,3 +1,4 @@
+/* ESTILOS EXCLUSIVOS DEL DASHBOARD. :root declara colores reutilizables, tipografía y fondo general. */
 :root {
   color-scheme: light;
   --ink: #142d37;
@@ -14,6 +15,7 @@
   color: var(--ink);
   background: #f3f6f8;
 }
+/* box-sizing incluye bordes y relleno dentro del tamaño indicado. En la regla de movimiento reducido se aplica a todos los elementos. */
 * {
   box-sizing: border-box;
 }
@@ -34,10 +36,12 @@ input,
 select {
   -webkit-tap-highlight-color: transparent;
 }
+/* ACCESIBILIDAD: un contorno visible identifica el elemento seleccionado mediante teclado. */
 :focus-visible {
   outline: 3px solid #a55700;
   outline-offset: 4px;
 }
+/* CONTROLES: tamaño mínimo de 44 px, bordes y apariencia de los botones generales. */
 button {
   min-height: 44px;
   border: 1px solid #bdcbd1;
@@ -51,13 +55,16 @@ button {
 button:hover {
   filter: brightness(0.94);
 }
+/* Los botones deshabilitados se atenúan y muestran un cursor de acción no permitida. */
 button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
+/* Respeta el atributo HTML hidden para ocultar realmente avisos cuando no hay un problema. */
 [hidden] {
   display: none !important;
 }
+/* Enlace para saltar al contenido: permanece fuera de la vista hasta recibir el foco. */
 .saltar {
   position: fixed;
   top: -100px;
@@ -69,6 +76,7 @@ button:disabled {
 .saltar:focus {
   top: 12px;
 }
+/* CABECERA: Flex organiza marca, navegación y conexión. En móvil se reorganiza para ajustarse al ancho. */
 .cabecera {
   background: var(--ink);
   color: #fff;
@@ -89,6 +97,7 @@ button:disabled {
 .marca strong {
   display: block;
 }
+/* Marca P dibujada con texto y fondo, sin descargar una imagen adicional. */
 .logo {
   display: grid;
   place-items: center;
@@ -113,6 +122,7 @@ button:disabled {
   color: white;
   border-bottom: 2px solid #cceecf;
 }
+/* Indicador de conexión: muestra la apariencia normal de sensores en línea. */
 .estado-mock {
   margin-left: auto;
   border: 1px solid #6d9693;
@@ -122,11 +132,13 @@ button:disabled {
   padding: 0.4rem 0.8rem;
   font-size: 0.85rem;
 }
+/* Sensores sin conexión: cambia a tonos rojizos para complementar el aviso escrito. */
 .estado-mock.off {
   background: #582d38;
   border-color: #dba7b1;
   color: #fff;
 }
+/* CONTENEDOR PRINCIPAL: limita el ancho y centra el Dashboard con márgenes laterales. */
 main {
   max-width: 1488px;
   margin: auto;
@@ -148,6 +160,7 @@ h3,
 p {
   margin: 0;
 }
+/* clamp adapta el tamaño del título entre un mínimo y un máximo según el ancho de pantalla. */
 h1 {
   font-size: clamp(1.7rem, 3vw, 2.2rem);
   letter-spacing: -1px;
@@ -174,12 +187,14 @@ h2 {
   font-size: 0.8rem;
   color: var(--muted);
 }
+/* CONTADORES: Grid distribuye las cinco tarjetas en columnas. En móvil se usa una distribución diferente. */
 .kpis {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 16px;
   margin-bottom: 24px;
 }
+/* Cada tarjeta agrupa etiqueta, número y descripción; la franja superior identifica el estado. */
 .kpi {
   padding: 20px;
   background: white;
@@ -192,6 +207,7 @@ h2 {
 .kpi span {
   font-weight: 600;
 }
+/* Los números usan dígitos de ancho uniforme para evitar saltos visuales al actualizarse. */
 .kpi b {
   font-size: 2.5rem;
   letter-spacing: -1px;
@@ -213,6 +229,7 @@ h2 {
 .kpi.desconocido {
   border-top-color: var(--gray);
 }
+/* Contenedor visual de las secciones de plano y simulador. */
 .card {
   padding: 24px;
   border: 1px solid var(--line);
@@ -228,11 +245,13 @@ h2 {
   font-weight: 600;
   font-size: 0.85rem;
 }
+/* Barra nativa del navegador que representa el porcentaje de ocupación. */
 progress {
   width: 100%;
   height: 8px;
   accent-color: var(--green);
 }
+/* Filtro de zonas y búsqueda: Flex permite pasar los controles a otra línea cuando falta espacio. */
 .herramientas {
   display: flex;
   gap: 16px;
@@ -259,6 +278,7 @@ select {
 input {
   width: 240px;
 }
+/* LEYENDA: muestra el significado de colores, símbolos y estados. */
 .leyenda {
   padding: 0;
   margin: 0 0 12px;
@@ -291,17 +311,20 @@ input {
 .leyenda .desconocido {
   background: var(--gray);
 }
+/* PLANO POR ZONAS: usa una cuadrícula; desde 1200 px se muestran dos zonas por fila. */
 .plano {
   margin-top: 20px;
   display: grid;
   gap: 20px;
 }
+/* Marco de cada zona del parqueadero. min-width: 0 permite reducirlo sin desbordar la cuadrícula. */
 .zona {
   border: 1px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
   min-width: 0;
 }
+/* Título de zona y resumen de disponibles y ocupados. */
 .zona-cabecera {
   background: #f3f7f8;
   padding: 14px 18px;
@@ -321,15 +344,18 @@ input {
 .zona progress {
   max-width: 100px;
 }
+/* Superficie del plano donde se colocan puestos y carriles. */
 .estacionamiento {
   padding: 18px;
   background: #e9eef0;
 }
+/* PUESTOS: diez columnas en escritorio. 1fr reparte el espacio y minmax permite reducir cada columna. */
 .fila-puestos {
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: 8px;
 }
+/* Cada puesto es un botón rectangular de al menos 112 px de alto. Flex ordena su número, icono, estado y brazo. El estilo base corresponde a LIBRE. */
 .celda {
   min-width: 0;
   min-height: 112px;
@@ -350,16 +376,19 @@ input {
   font-size: 0.88rem;
   font-weight: 750;
 }
+/* OCUPADO: fondo y bordes rojizos; JavaScript también agrega un vehículo y el estado escrito. */
 .celda.OCUPADO {
   background: #fbecef;
   border-color: #bc5b68;
   color: #8c2534;
 }
+/* RESERVADO: tonos azules para puestos libres que ya tienen un vehículo asignado. */
 .celda.RESERVADO {
   background: #e8effc;
   border-color: #5c81be;
   color: #194c90;
 }
+/* SIN LECTURA: gris con trama diagonal, acompañado por texto y signo de interrogación. */
 .celda.DESCONOCIDO {
   background: repeating-linear-gradient(
     135deg,
@@ -375,6 +404,7 @@ input {
   font-size: 1.3rem;
   line-height: 30px;
 }
+/* VEHÍCULO: rectángulo redondeado que dibuja carrocería y ruedas mediante bordes y sombras. */
 .vehiculo {
   display: block;
   width: 26px;
@@ -387,6 +417,7 @@ input {
     -4px 5px 0 -3px #142d37,
     4px 5px 0 -3px #142d37;
 }
+/* Los pseudoelementos before y after dibujan ventanas sin imágenes externas. */
 .vehiculo:before,
 .vehiculo:after {
   content: "";
@@ -403,6 +434,7 @@ input {
   bottom: 5px;
   height: 5px;
 }
+/* Etiqueta del brazo abierto con fondo amarillo. Representa el estado recibido del backend. */
 .brazo {
   font-size: 0.65rem;
   line-height: 1.1;
@@ -412,10 +444,12 @@ input {
   padding: 2px 4px;
   min-height: 15px;
 }
+/* Para el brazo cerrado retiramos el resaltado y conservamos su texto. */
 .brazo.cerrado {
   background: transparent;
   color: inherit;
 }
+/* CARRILES: franja oscura y bordes discontinuos simulan la señalización vial. */
 .carril {
   margin: 12px 0;
   padding: 9px 12px;
@@ -432,6 +466,7 @@ input {
   padding: 20px;
   color: var(--muted);
 }
+/* Distribución de los botones que controlan el simulador del proyecto. */
 .sim {
   display: flex;
   gap: 12px;
@@ -451,6 +486,7 @@ input {
   border-color: #c5818e;
   background: #fff6f7;
 }
+/* AVISO GENERAL: el diseño actual utiliza ámbar para fallos de lectura o comunicación. */
 .banner {
   background: #fff0d2;
   border: 1px solid #b68832;
@@ -462,9 +498,11 @@ input {
 .msg {
   margin-top: 16px;
 }
+/* No mostramos espacio para mensajes cuando todavía no se ha escrito ninguno. */
 .msg:empty {
   display: none;
 }
+/* Las confirmaciones se muestran en verde; la siguiente regla cambia los errores a rojo. */
 .msg.ok,
 .msg.err {
   padding: 12px;
@@ -482,23 +520,29 @@ footer {
   font-size: 0.8rem;
   color: var(--muted);
 }
+/* PANTALLAS GRANDES: distribuye las zonas del parqueadero en dos columnas. */
 @media (min-width: 1200px) {
+  /* PLANO POR ZONAS: usa una cuadrícula; desde 1200 px se muestran dos zonas por fila. */
   .plano {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+/* CELULARES: reorganiza cabecera, tarjetas y controles, y reduce el plano a cinco columnas de puestos. */
 @media (max-width: 760px) {
+  /* CABECERA: Flex organiza marca, navegación y conexión. En móvil se reorganiza para ajustarse al ancho. */
   .cabecera {
     flex-wrap: wrap;
     gap: 12px 24px;
     padding: 16px;
   }
+  /* Indicador de conexión: muestra la apariencia normal de sensores en línea. */
   .estado-mock {
     margin-left: 0;
   }
   .cabecera nav {
     margin-left: auto;
   }
+  /* CONTENEDOR PRINCIPAL: limita el ancho y centra el Dashboard con márgenes laterales. */
   main {
     padding: 24px 14px;
   }
@@ -513,16 +557,19 @@ footer {
     flex-wrap: wrap;
     align-items: center;
   }
+  /* CONTADORES: Grid distribuye las cinco tarjetas en columnas. En móvil se usa una distribución diferente. */
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
+  /* Cada tarjeta agrupa etiqueta, número y descripción; la franja superior identifica el estado. */
   .kpi {
     padding: 14px;
   }
   .kpi:first-child {
     grid-column: 1/-1;
   }
+  /* Contenedor visual de las secciones de plano y simulador. */
   .card {
     padding: 16px;
   }
@@ -530,13 +577,16 @@ footer {
     align-items: flex-start;
     flex-wrap: wrap;
   }
+  /* Superficie del plano donde se colocan puestos y carriles. */
   .estacionamiento {
     padding: 10px;
   }
+  /* PUESTOS: diez columnas en escritorio. 1fr reparte el espacio y minmax permite reducir cada columna. */
   .fila-puestos {
     grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 6px;
   }
+  /* Cada puesto es un botón rectangular de al menos 112 px de alto. Flex ordena su número, icono, estado y brazo. El estilo base corresponde a LIBRE. */
   .celda {
     min-height: 112px;
   }
@@ -545,6 +595,7 @@ footer {
   select {
     width: 100%;
   }
+  /* Filtro de zonas y búsqueda: Flex permite pasar los controles a otra línea cuando falta espacio. */
   .herramientas {
     gap: 10px;
   }
@@ -555,11 +606,14 @@ footer {
     flex-direction: column;
     gap: 8px;
   }
+  /* CARRILES: franja oscura y bordes discontinuos simulan la señalización vial. */
   .carril {
     letter-spacing: 1px;
   }
 }
+/* Respeta la preferencia del usuario de reducir movimiento y evita desplazamientos suaves forzados. */
 @media (prefers-reduced-motion: reduce) {
+  /* box-sizing incluye bordes y relleno dentro del tamaño indicado. En la regla de movimiento reducido se aplica a todos los elementos. */
   * {
     scroll-behavior: auto !important;
   }

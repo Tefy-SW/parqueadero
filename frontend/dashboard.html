@@ -1,23 +1,31 @@
+<!-- HTML DEL DASHBOARD: define la estructura visible. CSS controla la apariencia y JavaScript consulta los datos. -->
 <!doctype html>
 <html lang="es">
   <head>
+    <!-- UTF-8 permite mostrar correctamente tildes, eñes y los símbolos de los estados. -->
     <meta charset="utf-8" />
+    <!-- La anchura del documento sigue la pantalla del dispositivo, necesaria para el diseño móvil. -->
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#142d37" />
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23142d37'/%3E%3Ctext x='32' y='47' text-anchor='middle' font-size='44' font-family='sans-serif' fill='%23cceecf'%3EP%3C/text%3E%3C/svg%3E"
     />
+    <!-- El título identifica la pestaña del navegador; el favicon anterior incluye la letra P como SVG dentro del HTML. -->
     <title>Dashboard · Parqueadero Inteligente</title>
+    <!-- Estilos exclusivos del Dashboard. No se modifica ni se carga aquí la hoja compartida de Portería. -->
     <link rel="stylesheet" href="css/dashboard.css" />
   </head>
   <body>
+    <!-- Accesibilidad: este enlace aparece al enfocarlo y permite saltar la navegación con el teclado. -->
     <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <!-- CABECERA: marca del proyecto, navegación e indicador de conexión con los sensores. -->
     <header class="cabecera">
       <a class="marca" href="dashboard.html"
         ><span class="logo" aria-hidden="true">P</span
         ><span>Parqueadero <strong>Inteligente</strong></span></a
       >
+      <!-- aria-label describe la navegación y aria-current identifica la página que estamos visitando. -->
       <nav aria-label="Principal">
         <a href="index.html">Portería</a
         ><a href="dashboard.html" aria-current="page">Dashboard</a>
@@ -26,6 +34,7 @@
         >Conectando sensores…</span
       >
     </header>
+    <!-- CONTENIDO PRINCIPAL: título, actualización, indicadores, plano y controles del simulador. -->
     <main id="contenido">
       <div class="titulo">
         <div>
@@ -35,40 +44,49 @@
             Disponibilidad, sensores y circulación en un solo lugar.
           </p>
         </div>
+        <!-- JavaScript escribe la última hora de actualización y conecta el botón de consulta manual. -->
         <div class="actualizacion">
           <span id="actualizado">Esperando primera lectura</span
           ><button id="btn-refresh" type="button">Actualizar ahora</button>
         </div>
       </div>
+      <!-- Aviso de fallos: comienza oculto. role=alert permite anunciar el problema a lectores de pantalla. -->
       <div id="banner" class="banner" role="alert" hidden></div>
+      <!-- CONTADORES: cada id permite a JavaScript escribir los valores recibidos de la API. Los guiones iniciales indican que todavía no hay datos. -->
       <section class="kpis" aria-label="Resumen del parqueadero">
         <article class="kpi">
           <span id="k-titulo">Capacidad total</span><b id="k-total">—</b
           ><small>Puestos registrados</small>
         </article>
+        <!-- LIBRES incluye los vacíos según sensores. El texto disponibles excluye las reservas pendientes. -->
         <article class="kpi libre">
           <span>Libres</span><b id="k-libres">—</b
           ><small id="disponibles">Esperando sensores</small>
         </article>
+        <!-- OCUPADOS: vehículos detectados por los sensores. -->
         <article class="kpi ocupado">
           <span>Ocupados</span><b id="k-ocup">—</b
           ><small>Vehículos detectados</small>
         </article>
+        <!-- RESERVADOS: puestos que aún están libres según el sensor, pero tienen un registro activo asignado. -->
         <article class="kpi reservado">
           <span>Reservados</span><b id="k-res">—</b
           ><small>Libres con registro activo</small>
         </article>
+        <!-- SIN LECTURA: el servicio central desconoce el estado actual de estos sensores. -->
         <article class="kpi desconocido">
           <span>Sin lectura</span><b id="k-desc">—</b
           ><small>Estado desconocido</small>
         </article>
       </section>
+      <!-- SECCIÓN DEL PLANO: incluye ocupación, filtro, búsqueda, leyenda e inventario de puestos. -->
       <section class="card" aria-labelledby="plano-titulo">
         <div class="seccion-titulo">
           <div>
             <p class="eyebrow">DISTRIBUCIÓN POR ZONAS</p>
             <h2 id="plano-titulo">Plano del parqueadero</h2>
           </div>
+          <!-- La barra progress representa el porcentaje de puestos ocupados calculado por JavaScript. -->
           <div class="ocupacion">
             <span id="ocupacion-texto">Ocupación pendiente</span
             ><progress
@@ -79,6 +97,7 @@
             ></progress>
           </div>
         </div>
+        <!-- FILTROS: el selector cambia la zona y el campo de búsqueda encuentra identificadores o placas. -->
         <div class="herramientas">
           <label for="zona-filtro"
             >Zona
@@ -94,6 +113,7 @@
               autocomplete="off" /></label
           ><span id="resultado" class="nota"></span>
         </div>
+        <!-- Los estados se distinguen con palabras y símbolos, además del color. -->
         <ul class="leyenda" aria-label="Estados">
           <li><i class="libre"></i>✓ Libre</li>
           <li><i class="ocupado"></i>● Ocupado</li>
@@ -101,6 +121,7 @@
           <li><i class="desconocido"></i>? Sin lectura</li>
           <li>↗ Brazo abierto</li>
         </ul>
+        <!-- Instrucciones visibles para utilizar los puestos con ratón y teclado. -->
         <p class="nota" id="ayuda-plano">
           Selecciona un puesto para alternar su sensor. Usa Tab para entrar a
           cada zona, flechas para recorrerla y Enter o Espacio para cambiar el
@@ -112,9 +133,11 @@
           aria-label="Puestos por zona"
           aria-describedby="ayuda-plano"
         >
+          <!-- Este texto pertenece a #plano. JavaScript lo reemplaza con zonas y botones generados desde la API. -->
           <p class="vacio">Cargando puestos…</p>
         </section>
       </section>
+      <!-- SIMULADOR: controles del Mock para vehículos automáticos, falla y reinicio de sensores. -->
       <section class="card simulador" aria-labelledby="sim-titulo">
         <div class="seccion-titulo">
           <div>
@@ -129,6 +152,7 @@
           Estos controles modifican el Mock del proyecto. Los cambios llegan al
           plano después del ciclo de sincronización del servicio central.
         </p>
+        <!-- Los botones comienzan disabled hasta que JavaScript obtiene un estado válido del simulador. -->
         <div class="sim">
           <button id="btn-auto" class="primario" disabled>
             Iniciar vehículos automáticos</button
@@ -136,14 +160,18 @@
             Simular caída del Mock</button
           ><button id="btn-reset" disabled>Reiniciar sensores</button>
         </div>
+        <!-- Resultados de las acciones: muestra confirmaciones o errores sin mover el foco del usuario. -->
         <div id="msg" class="msg" role="status" aria-live="polite"></div>
       </section>
+      <!-- Pie de página informativo del proyecto. El ciclo espera dos segundos después de cada actualización. -->
       <footer>
         Parqueadero Inteligente
         <span>Actualización automática cada 2 segundos</span>
       </footer>
     </main>
+    <!-- Utilidades compartidas existentes: mostrarMensaje y pintarEstadoMock. Se cargan antes del Dashboard. -->
     <script src="js/api.js"></script>
+    <!-- LÓGICA DEL DASHBOARD: se carga al final para que los elementos del HTML ya existan. -->
     <script src="js/dashboard.js"></script>
   </body>
 </html>
