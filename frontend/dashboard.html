@@ -41,7 +41,7 @@
           <p class="eyebrow">MONITOREO DEL PARQUEADERO</p>
           <h1>Panel de ocupación</h1>
           <p class="nota">
-            Disponibilidad, sensores y circulación en un solo lugar.
+            Explora cada piso, sus puestos y las rutas de circulación.
           </p>
         </div>
         <!-- JavaScript escribe la última hora de actualización y conecta el botón de consulta manual. -->
@@ -83,8 +83,8 @@
       <section class="card" aria-labelledby="plano-titulo">
         <div class="seccion-titulo">
           <div>
-            <p class="eyebrow">DISTRIBUCIÓN POR ZONAS</p>
-            <h2 id="plano-titulo">Plano del parqueadero</h2>
+            <p class="eyebrow">DISTRIBUCIÓN POR PISOS</p>
+            <h2 id="plano-titulo">Plano del parqueadero por pisos</h2>
           </div>
           <!-- La barra progress representa el porcentaje de puestos ocupados calculado por JavaScript. -->
           <div class="ocupacion">
@@ -97,12 +97,18 @@
             ></progress>
           </div>
         </div>
-        <!-- FILTROS: el selector cambia la zona y el campo de búsqueda encuentra identificadores o placas. -->
+        <!-- Cada piso representa un sector existente de la API. Los identificadores de puestos se conservan. -->
+        <nav
+          id="pisos"
+          class="pisos-resumen"
+          aria-label="Acceso a los pisos"
+        ></nav>
+        <!-- FILTROS: seleccionan un piso y buscan un puesto o placa. -->
         <div class="herramientas">
           <label for="zona-filtro"
-            >Zona
+            >Piso
             <select id="zona-filtro">
-              <option value="">Todas las zonas</option>
+              <option value="">Todos los pisos</option>
             </select></label
           ><label for="buscar"
             >Buscar puesto o placa
@@ -124,13 +130,13 @@
         <!-- Instrucciones visibles para utilizar los puestos con ratón y teclado. -->
         <p class="nota" id="ayuda-plano">
           Selecciona un puesto para alternar su sensor. Usa Tab para entrar a
-          cada zona, flechas para recorrerla y Enter o Espacio para cambiar el
-          sensor.
+          cada piso, flechas para recorrer sus puestos y Enter o Espacio para
+          cambiar el sensor.
         </p>
         <section
           class="plano"
           id="plano"
-          aria-label="Puestos por zona"
+          aria-label="Puestos por piso"
           aria-describedby="ayuda-plano"
         >
           <!-- Este texto pertenece a #plano. JavaScript lo reemplaza con zonas y botones generados desde la API. -->

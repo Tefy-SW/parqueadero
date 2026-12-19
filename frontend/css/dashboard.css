@@ -311,84 +311,198 @@ input {
 .leyenda .desconocido {
   background: var(--gray);
 }
-/* PLANO POR ZONAS: usa una cuadrícula; desde 1200 px se muestran dos zonas por fila. */
+/* RESUMEN POR PISOS: cada botón permite ir a un nivel conservando la zona original de la API. */
+.pisos-resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 24px 0 8px;
+}
+.piso-acceso {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  column-gap: 12px;
+  text-align: left;
+  align-items: center;
+  padding: 14px 16px;
+  background: #f6f9fa;
+  border: 1px solid #bdcdd4;
+}
+.piso-acceso-numero {
+  grid-row: 1/3;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #e1ebe8;
+  color: #234c3e;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+.piso-acceso-nombre {
+  font-size: 1rem;
+}
+.piso-acceso-datos {
+  font-size: 0.8rem;
+  color: #4b626b;
+  font-weight: 400;
+}
+.piso-acceso[aria-pressed="true"] {
+  border-color: #1a6247;
+  background: #eaf4ee;
+  box-shadow: inset 0 -3px #1a6247;
+}
+/* Los pisos se apilan como planos completos. Los carriles siempre conectan ambos lados. */
 .plano {
   margin-top: 20px;
   display: grid;
-  gap: 20px;
+  grid-template-columns: 1fr;
+  gap: 28px;
+  scroll-margin-top: 20px;
 }
-/* Marco de cada zona del parqueadero. min-width: 0 permite reducirlo sin desbordar la cuadrícula. */
 .zona {
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border: 1px solid #bcccd2;
+  border-radius: 12px;
   overflow: hidden;
   min-width: 0;
 }
-/* Título de zona y resumen de disponibles y ocupados. */
 .zona-cabecera {
-  background: #f3f7f8;
-  padding: 14px 18px;
+  background: #f3f7f6;
+  padding: 18px 22px;
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
   align-items: center;
   flex-wrap: wrap;
 }
+.piso-identidad {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.piso-numero {
+  background: #193d39;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 12px;
+  font-weight: 800;
+  font-size: 1.25rem;
+}
 .zona h3 {
-  font-size: 1rem;
+  font-size: 1.25rem;
 }
 .zona small {
-  font-size: 0.8rem;
-  color: var(--muted);
+  font-size: 0.82rem;
+  color: #4b626b;
 }
-.zona progress {
-  max-width: 100px;
+.piso-datos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
 }
-/* Superficie del plano donde se colocan puestos y carriles. */
+.piso-datos > strong {
+  color: #17583d;
+  font-size: 1rem;
+}
+.piso-datos progress {
+  width: 130px;
+  height: 8px;
+  margin-top: 4px;
+}
+/* Asfalto, acceso perimetral y circulación vehicular señalizada. */
 .estacionamiento {
   padding: 18px;
-  background: #e9eef0;
+  background: #24373f;
 }
-/* PUESTOS: diez columnas en escritorio. 1fr reparte el espacio y minmax permite reducir cada columna. */
+.acceso-piso {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  color: #f6e7ac;
+  border-block: 2px dashed #a49764;
+  padding: 10px 16px;
+  margin-bottom: 18px;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.6px;
+  background: #304851;
+}
+.piso-interior {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 166px;
+  gap: 20px;
+  align-items: stretch;
+}
+.mapa-circulacion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr);
+  gap: 0;
+  min-width: 0;
+}
+.ala {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.ala-izquierda {
+  padding-right: 8px;
+}
+.ala-derecha {
+  padding-left: 8px;
+}
+.modulo-puestos {
+  min-width: 0;
+}
 .fila-puestos {
   display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  min-height: 124px;
+  align-content: start;
 }
-/* Cada puesto es un botón rectangular de al menos 112 px de alto. Flex ordena su número, icono, estado y brazo. El estilo base corresponde a LIBRE. */
+/* Puestos rectangulares. El estado se reconoce por texto, símbolo y color. */
 .celda {
   min-width: 0;
-  min-height: 112px;
-  padding: 6px 2px;
+  min-height: 124px;
+  padding: 7px 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  border: 2px solid #39866a;
-  border-bottom: 4px solid #39866a;
-  border-radius: 4px 4px 0 0;
+  border: 2px solid #8ab7a0;
+  border-bottom-width: 4px;
+  border-radius: 3px 3px 0 0;
   background: #e8f5ed;
   color: #165137;
-  font-size: 0.7rem;
+  font-size: 0.71rem;
   position: relative;
 }
 .numero {
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   font-weight: 750;
 }
-/* OCUPADO: fondo y bordes rojizos; JavaScript también agrega un vehículo y el estado escrito. */
+.fila-inferior .celda {
+  border-bottom-width: 2px;
+  border-top-width: 4px;
+  border-radius: 0 0 3px 3px;
+}
 .celda.OCUPADO {
   background: #fbecef;
-  border-color: #bc5b68;
+  border-color: #ce8290;
   color: #8c2534;
 }
-/* RESERVADO: tonos azules para puestos libres que ya tienen un vehículo asignado. */
 .celda.RESERVADO {
   background: #e8effc;
-  border-color: #5c81be;
+  border-color: #8da8d2;
   color: #194c90;
 }
-/* SIN LECTURA: gris con trama diagonal, acompañado por texto y signo de interrogación. */
 .celda.DESCONOCIDO {
   background: repeating-linear-gradient(
     135deg,
@@ -397,14 +511,13 @@ input {
     #e0e6eb 6px,
     #e0e6eb 7px
   );
-  border-color: #7b8996;
+  border-color: #a1adb8;
   color: #33434f;
 }
 .icono {
   font-size: 1.3rem;
-  line-height: 30px;
+  line-height: 32px;
 }
-/* VEHÍCULO: rectángulo redondeado que dibuja carrocería y ruedas mediante bordes y sombras. */
 .vehiculo {
   display: block;
   width: 26px;
@@ -417,7 +530,6 @@ input {
     -4px 5px 0 -3px #142d37,
     4px 5px 0 -3px #142d37;
 }
-/* Los pseudoelementos before y after dibujan ventanas sin imágenes externas. */
 .vehiculo:before,
 .vehiculo:after {
   content: "";
@@ -434,7 +546,9 @@ input {
   bottom: 5px;
   height: 5px;
 }
-/* Etiqueta del brazo abierto con fondo amarillo. Representa el estado recibido del backend. */
+.fila-inferior .vehiculo {
+  transform: rotate(180deg);
+}
 .brazo {
   font-size: 0.65rem;
   line-height: 1.1;
@@ -444,24 +558,256 @@ input {
   padding: 2px 4px;
   min-height: 15px;
 }
-/* Para el brazo cerrado retiramos el resaltado y conservamos su texto. */
 .brazo.cerrado {
   background: transparent;
   color: inherit;
 }
-/* CARRILES: franja oscura y bordes discontinuos simulan la señalización vial. */
+/* Cada calle horizontal desemboca en una vía central que recorre el piso. */
 .carril {
-  margin: 12px 0;
-  padding: 9px 12px;
-  background: #334753;
-  color: #f3e6a9;
-  border-top: 2px dashed #d1c692;
-  border-bottom: 2px dashed #d1c692;
+  height: 44px;
   display: flex;
   justify-content: space-between;
-  font-size: 0.75rem;
-  letter-spacing: 2px;
+  align-items: center;
+  gap: 5px;
+  background: #304851;
+  color: #f6e7ac;
+  border-block: 2px dashed #a49764;
+  margin: 5px 0;
+  padding: 4px 8px;
+  font-size: 0.64rem;
+  letter-spacing: 0.7px;
 }
+.flecha-carril {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.via-central {
+  background: #304851;
+  color: #f6e7ac;
+  border-inline: 2px dashed #a49764;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+  font-size: 2.1rem;
+  padding-block: 48px;
+}
+.senda-peatonal {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  background: #cde4d9;
+  color: #164c39;
+  font-size: 0.66rem;
+  padding: 3px 8px;
+  margin-top: 9px;
+}
+.cebra {
+  height: 23px;
+  width: 38px;
+  background: repeating-linear-gradient(
+    90deg,
+    #fcfcf6,
+    #fcfcf6 5px,
+    #52716b 5px,
+    #52716b 9px
+  );
+  flex: none;
+}
+.recorrido-piso {
+  background: #cde4d9;
+  color: #164c39;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-top: 18px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+/* Núcleo de conexiones: elevador peatonal, escaleras y rampa para vehículos. */
+.servicios-piso {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.nucleo-elevador,
+.nucleo-escalera,
+.nucleo-rampa {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+  background: #f0f6f4;
+  color: #1a4e3e;
+  border: 1px solid #b0c8be;
+  border-radius: 9px;
+  padding: 16px 10px;
+}
+.servicios-piso svg {
+  width: 44px;
+  height: 44px;
+}
+.servicios-piso strong {
+  font-size: 0.88rem;
+}
+.servicios-piso span {
+  font-size: 0.73rem;
+}
+.destinos-elevador {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 5px;
+}
+.enlace-piso {
+  min-height: 44px;
+  width: 100%;
+  font-size: 0.77rem;
+  padding: 7px 5px;
+  background: #fff;
+  color: #234f40;
+  border: 1px solid #9dbbb0;
+  border-radius: 5px;
+}
+.nucleo-rampa {
+  background: #fff3d1;
+  color: #64430c;
+  border-color: #cbb36b;
+  margin-top: 0;
+}
+.nucleo-rampa .enlace-piso {
+  color: #64430c;
+  border-color: #cbb36b;
+}
+.nucleo-escalera {
+  background: #e9f0f7;
+  color: #274b68;
+  border-color: #aac0d4;
+}
+@media (max-width: 1100px) {
+  .piso-interior {
+    grid-template-columns: minmax(0, 1fr) 140px;
+    gap: 12px;
+  }
+  .mapa-circulacion {
+    grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr);
+  }
+  .carril {
+    letter-spacing: 0;
+    font-size: 0.58rem;
+  }
+  .celda {
+    font-size: 0.65rem;
+  }
+  .brazo {
+    font-size: 0.6rem;
+  }
+  .estacionamiento {
+    padding: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .pisos-resumen {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .piso-acceso {
+    padding: 10px 12px;
+  }
+  .zona-cabecera {
+    padding: 14px;
+    gap: 10px;
+  }
+  .piso-numero {
+    width: 42px;
+    height: 42px;
+  }
+  .zona h3 {
+    font-size: 1.1rem;
+  }
+  .piso-datos {
+    align-items: flex-start;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .piso-datos progress {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .piso-interior {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .mapa-circulacion {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .ala-izquierda,
+  .ala-derecha {
+    padding: 0;
+  }
+  .via-central {
+    flex-direction: row;
+    height: 42px;
+    padding: 0 20px;
+    border-inline: 0;
+    border-block: 2px dashed #a49764;
+    font-size: 1.7rem;
+  }
+  .via-central span {
+    transform: rotate(-90deg);
+  }
+  .servicios-piso {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .nucleo-rampa {
+    grid-column: 1/-1;
+    margin: 0;
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    align-items: center;
+  }
+  .nucleo-rampa svg {
+    grid-row: 1/4;
+  }
+  .nucleo-rampa .enlace-piso {
+    grid-column: 2;
+  }
+  .servicios-piso strong {
+    font-size: 0.82rem;
+  }
+  .recorrido-piso {
+    font-size: 0.73rem;
+    padding: 10px;
+  }
+  .acceso-piso {
+    font-size: 0.7rem;
+    padding: 8px;
+    letter-spacing: 0;
+  }
+  .carril {
+    font-size: 0.65rem;
+    padding-inline: 12px;
+  }
+  .celda {
+    font-size: 0.7rem;
+    min-height: 124px;
+  }
+  .brazo {
+    font-size: 0.65rem;
+  }
+}
+
 .vacio {
   padding: 20px;
   color: var(--muted);
@@ -519,13 +865,6 @@ footer {
   justify-content: space-between;
   font-size: 0.8rem;
   color: var(--muted);
-}
-/* PANTALLAS GRANDES: distribuye las zonas del parqueadero en dos columnas. */
-@media (min-width: 1200px) {
-  /* PLANO POR ZONAS: usa una cuadrícula; desde 1200 px se muestran dos zonas por fila. */
-  .plano {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 /* CELULARES: reorganiza cabecera, tarjetas y controles, y reduce el plano a cinco columnas de puestos. */
 @media (max-width: 760px) {

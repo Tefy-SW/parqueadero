@@ -179,16 +179,26 @@ function controles() {
     $(id).disabled = ocupado || !simulador;
 }
 
-// SELECTOR DE ZONAS: obtiene las zonas de los puestos y conserva la selección si todavía existe.
+// PISOS: la API conserva sus zonas; la presentación asigna un piso a cada sector ordenado.
+function pisosDelPlano() {
+  return [...new Set(puestos.map((p) => p.zona))].sort((a, b) =>
+    a.localeCompare(b, "es", { numeric: true }),
+  );
+}
+
+function nombrePiso(zona) {
+  return `Piso ${pisosDelPlano().indexOf(zona) + 1}`;
+}
+
+// Conservamos la selección cuando llega una lectura nueva; cambiar el piso no modifica el backend.
 function actualizarZonas() {
-  // map extrae las zonas; Set elimina repetidas; ... crea una lista y sort la ordena.
-  const zonas = [...new Set(puestos.map((p) => p.zona))].sort();
+  const zonas = pisosDelPlano();
   const selector = $("zona-filtro");
   if (JSON.stringify(zonas) === selector.dataset.zonas) return;
   const previa = selector.value;
   selector.replaceChildren(
-    new Option("Todas las zonas", ""),
-    ...zonas.map((z) => new Option(`Zona ${z}`, z)),
+    new Option("Todos los pisos", ""),
+    ...zonas.map((z) => new Option(`${nombrePiso(z)} · ${z}`, z)),
   );
   selector.value = zonas.includes(previa) ? previa : "";
   selector.dataset.zonas = JSON.stringify(zonas);
@@ -202,12 +212,215 @@ function nodo(tag, clase, texto) {
   return el;
 }
 
-// PLANO: filtra puestos, los agrupa por zona y crea los botones, vehículos, estados y carriles.
+// BOTÓN DE PUESTO: conserva estados, reservas, brazos y acciones sobre los sensores reales del Mock.
+function crearCelda(p, tabPuesto, bloqueado) {
+  // Traducimos los datos al estado visual: un LIBRE con reserva aparece RESERVADO; otros estados desconocidos aparecen sin lectura.
+  const estado =
+    p.estado === "OCUPADO"
+      ? "OCUPADO"
+      : p.estado === "LIBRE"
+        ? p.reservado
+          ? "RESERVADO"
+          : "LIBRE"
+        : "DESCONOCIDO";
+  const nombres = {
+    LIBRE: "Libre",
+    OCUPADO: "Ocupado",
+    RESERVADO: "Reservado",
+    DESCONOCIDO: "Sin lectura",
+  };
+  const simbolos = {
+    LIBRE: "✓",
+    OCUPADO: "●",
+    RESERVADO: "R",
+    DESCONOCIDO: "?",
+  };
+  // Cada puesto es un botón real. La clase del estado permite que CSS cambie sus colores y apariencia.
+  const c = nodo("button", `celda ${estado}`);
+  c.type = "button";
+  // dataset guarda datos en atributos HTML data-*. El evento de clic los usa para identificar el sensor.
+  c.dataset.puesto = p.puesto;
+  c.dataset.zona = p.zona;
+  c.dataset.estado = p.estado;
+  // 0 permite llegar con Tab. -1 permite enfocar con las flechas sin recorrer cientos de botones con Tab.
+  c.tabIndex = p.puesto === tabPuesto ? 0 : -1;
+  c.setAttribute(
+    "aria-disabled",
+    String(Boolean(bloqueado || estado === "DESCONOCIDO")),
+  );
+  const accion = p.estado === "OCUPADO" ? "liberar" : "ocupar";
+  c.setAttribute(
+    // Esta descripción incluye puesto, estado, placa, brazo y acción para lectores de pantalla.
+    "aria-label",
+    `${nombrePiso(p.zona)}, ${p.puesto}: ${nombres[estado]}${p.placa ? `, placa ${p.placa}` : ""}, brazo ${p.brazo_abierto ? "abierto" : "cerrado"}. ${bloqueado || estado === "DESCONOCIDO" ? "Cambio no disponible" : `Activar para ${accion} sensor`}.`,
+  );
+  c.title = c.getAttribute("aria-label");
+  c.append(
+    nodo("span", "numero", p.puesto.slice(p.puesto.lastIndexOf("-") + 1)),
+  );
+  // En ocupados creamos un vehículo dibujado con CSS; en los demás estados mostramos un símbolo.
+  const icono = nodo(
+    "span",
+    estado === "OCUPADO" ? "vehiculo" : "icono",
+    estado === "OCUPADO" ? "" : simbolos[estado],
+  );
+  icono.setAttribute("aria-hidden", "true");
+  c.append(
+    icono,
+    nodo("span", "estado-puesto", nombres[estado]),
+    nodo(
+      "span",
+      `brazo${p.brazo_abierto ? "" : " cerrado"}`,
+      // Solo mostramos el estado recibido del brazo. La lógica para abrirlo o cerrarlo pertenece al backend.
+      p.brazo_abierto ? "↗ Abierto" : "— Cerrado",
+    ),
+  );
+  return c;
+}
+
+// Dibuja el resumen de pisos sin reconstruir sus botones durante las lecturas automáticas.
+function pintarPisos() {
+  const zonas = pisosDelPlano();
+  const contenedor = $("pisos");
+  if (contenedor.dataset.zonas !== JSON.stringify(zonas)) {
+    contenedor.replaceChildren(
+      ...zonas.map((z) => {
+        const boton = nodo("button", "piso-acceso");
+        boton.type = "button";
+        boton.dataset.irPiso = z;
+        boton.append(
+          nodo("span", "piso-acceso-numero", String(zonas.indexOf(z) + 1)),
+          nodo("strong", "piso-acceso-nombre", nombrePiso(z)),
+          nodo("span", "piso-acceso-datos"),
+        );
+        return boton;
+      }),
+    );
+    contenedor.dataset.zonas = JSON.stringify(zonas);
+  }
+  for (const boton of contenedor.children) {
+    const zona = boton.dataset.irPiso;
+    const lista = puestos.filter((p) => p.zona === zona);
+    const libres = lista.filter(
+      (p) => p.estado === "LIBRE" && !p.reservado,
+    ).length;
+    boton.querySelector(".piso-acceso-datos").textContent =
+      `${libres} disponibles / ${lista.length} puestos`;
+    boton.setAttribute("aria-pressed", String($("zona-filtro").value === zona));
+    boton.setAttribute(
+      "aria-label",
+      `Ver ${nombrePiso(zona)}, sector ${zona}, ${libres} disponibles de ${lista.length}`,
+    );
+  }
+}
+
+// El elevador y las rampas son referencias del plano. Sus enlaces cambian la vista, no accionan equipos.
+function irAlPiso(zona) {
+  $("zona-filtro").value = zona;
+  $("buscar").value = "";
+  dibujarPlano();
+  const titulo = $("plano").querySelector("h3");
+  if (titulo) {
+    titulo.tabIndex = -1;
+    titulo.focus({ preventScroll: true });
+  }
+  $("plano").scrollIntoView({ block: "start", behavior: "instant" });
+}
+
+// Iconos vectoriales propios del plano: no requieren descargas ni interpretan datos de las API como HTML.
+function iconoPlano(tipo) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  for (const [k, v] of Object.entries({
+    viewBox: "0 0 48 48",
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-width": "2",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+    "aria-hidden": "true",
+  }))
+    svg.setAttribute(k, v);
+  const rutas = {
+    elevador: [
+      "M9 12h30v30H9z M24 12v30 M17 7l3-3 3 3 M28 4l3 3 3-3",
+      "M17 21v12 M14 26h6 M29 21v12 M26 26h6",
+    ],
+    escalera: ["M6 39h9V29h9V19h9V9h9", "M7 25L29 3 M20 3h9v9"],
+    rampa: ["M5 37h38 M7 33l33-20 M30 13h10v10", "M10 23l20-12"],
+  };
+  for (const d of rutas[tipo]) {
+    const p = document.createElementNS(ns, "path");
+    p.setAttribute("d", d);
+    svg.append(p);
+  }
+  return svg;
+}
+
+function serviciosPiso(zona) {
+  const zonas = pisosDelPlano();
+  const indice = zonas.indexOf(zona);
+  const servicios = nodo("aside", "servicios-piso");
+  servicios.setAttribute("aria-label", `Conexiones de ${nombrePiso(zona)}`);
+  const elevador = nodo("div", "nucleo-elevador");
+  elevador.append(
+    iconoPlano("elevador"),
+    nodo("strong", "", "Elevador"),
+    nodo("span", "", "Acceso peatonal"),
+  );
+  const destinos = nodo("div", "destinos-elevador");
+  zonas
+    .filter((z) => z !== zona)
+    .forEach((z) => {
+      const enlace = nodo("button", "enlace-piso", `Ver ${nombrePiso(z)}`);
+      enlace.type = "button";
+      enlace.dataset.irPiso = z;
+      enlace.setAttribute(
+        "aria-label",
+        `Ver ${nombrePiso(z)}, conexión del elevador`,
+      );
+      destinos.append(enlace);
+    });
+  if (!destinos.children.length)
+    destinos.append(nodo("span", "", "Nivel único"));
+  elevador.append(destinos);
+  const escalera = nodo("div", "nucleo-escalera");
+  escalera.append(
+    iconoPlano("escalera"),
+    nodo("strong", "", "Escaleras"),
+    nodo("span", "", "Ruta peatonal"),
+  );
+  const rampa = nodo("div", "nucleo-rampa");
+  rampa.append(iconoPlano("rampa"), nodo("strong", "", "Rampa vehicular"));
+  if (indice < zonas.length - 1) {
+    const subir = nodo(
+      "button",
+      "enlace-piso",
+      `↑ Ver ${nombrePiso(zonas[indice + 1])}`,
+    );
+    subir.type = "button";
+    subir.dataset.irPiso = zonas[indice + 1];
+    rampa.append(subir);
+  }
+  if (indice > 0) {
+    const bajar = nodo(
+      "button",
+      "enlace-piso",
+      `↓ Ver ${nombrePiso(zonas[indice - 1])}`,
+    );
+    bajar.type = "button";
+    bajar.dataset.irPiso = zonas[indice - 1];
+    rampa.append(bajar);
+  }
+  if (zonas.length === 1) rampa.append(nodo("span", "", "Entrada y salida"));
+  servicios.append(elevador, escalera, rampa);
+  return servicios;
+}
+
 function dibujarPlano() {
+  pintarPisos();
   const filtro = $("zona-filtro").value;
-  // Quitamos espacios de los extremos y pasamos a minúsculas para buscar sin distinguir mayúsculas.
   const buscar = $("buscar").value.trim().toLocaleLowerCase();
-  // filter conserva solo los puestos que cumplen la zona seleccionada y la búsqueda por puesto o placa.
   const visibles = puestos.filter(
     (p) =>
       (!filtro || p.zona === filtro) &&
@@ -215,137 +428,128 @@ function dibujarPlano() {
   );
   $("resultado").textContent =
     `${visibles.length} de ${puestos.length} puestos`;
-  // No permitimos cambiar sensores si hay una orden pendiente, problemas de conexión o una falla del Mock.
   const bloqueado =
     ocupado || !centralOnline || !mockOnline || !simulador || simulador.falla;
-  // La firma representa datos y bloqueo. Si es igual a la anterior, el plano no necesita reconstruirse.
-  const firma = JSON.stringify([visibles, bloqueado]);
+  const firma = JSON.stringify([visibles, bloqueado, pisosDelPlano()]);
   if (firmaPlano === firma) return;
   firmaPlano = firma;
-  // Guardamos qué puesto tiene el foco para no perder la posición del teclado durante una actualización.
   const foco = document.activeElement?.dataset.puesto;
+  const enlaceEnFoco = document.activeElement?.dataset.irPiso;
   const anteriores = new Map(
     [...$("plano").querySelectorAll('.celda[tabindex="0"]')].map((c) => [
       c.dataset.zona,
       c.dataset.puesto,
     ]),
   );
-  // Agrupamos los nuevos elementos en memoria antes de insertarlos juntos en la página.
   const fragmento = document.createDocumentFragment();
-  // Recorremos una vez cada zona visible y construimos su sección.
-  for (const zona of [...new Set(visibles.map((p) => p.zona))].sort()) {
+  for (const zona of pisosDelPlano().filter((z) =>
+    visibles.some((p) => p.zona === z),
+  )) {
     const lista = visibles
       .filter((p) => p.zona === zona)
       .sort((a, b) =>
-        // Ordenamos los identificadores teniendo en cuenta los números, para mantener el orden de los puestos.
         a.puesto.localeCompare(b.puesto, "es", { numeric: true }),
       );
     const todos = puestos.filter((p) => p.zona === zona);
-    const nOcupados = todos.filter((p) => p.estado === "OCUPADO").length;
-    // En el encabezado de cada zona contamos los LIBRE que no están reservados.
+    const ocupados = todos.filter((p) => p.estado === "OCUPADO").length;
     const disponibles = todos.filter(
       (p) => p.estado === "LIBRE" && !p.reservado,
     ).length;
-    const sec = nodo("section", "zona");
-    sec.setAttribute("aria-label", `Zona ${zona}`);
+    const sinLectura = todos.filter(
+      (p) => !["LIBRE", "OCUPADO"].includes(p.estado),
+    ).length;
+    const sec = nodo("section", "zona piso");
+    sec.dataset.piso = zona;
+    sec.setAttribute("aria-label", `${nombrePiso(zona)}, sector ${zona}`);
     const cab = nodo("div", "zona-cabecera");
-    cab.append(
-      nodo("h3", "", `Zona ${zona}`),
+    const identidad = nodo("div", "piso-identidad");
+    const numero = nodo(
+      "span",
+      "piso-numero",
+      `P${pisosDelPlano().indexOf(zona) + 1}`,
+    );
+    numero.setAttribute("aria-hidden", "true");
+    const titulo = nodo("div", "");
+    titulo.append(
+      nodo("h3", "", nombrePiso(zona)),
+      nodo("small", "", `Sector ${zona} · ${todos.length} puestos`),
+    );
+    identidad.append(numero, titulo);
+    const datos = nodo("div", "piso-datos");
+    datos.append(
+      nodo("strong", "", `${disponibles} disponibles`),
       nodo(
         "small",
         "",
-        `${disponibles} disponibles · ${nOcupados}/${todos.length} ocupados`,
+        `${ocupados} ocupados${sinLectura ? ` · ${sinLectura} sin lectura` : ""}`,
       ),
     );
+    const barra = document.createElement("progress");
+    barra.max = todos.length;
+    barra.value = ocupados;
+    barra.setAttribute("aria-label", `Ocupación de ${nombrePiso(zona)}`);
+    datos.append(barra);
+    cab.append(identidad, datos);
     const patio = nodo("div", "estacionamiento");
-    // Elegimos un único puesto al que se entra con Tab por zona: priorizamos el que tenía foco.
+    const acceso = nodo("div", "acceso-piso");
+    acceso.append(
+      nodo("span", "", "↓ Entrada y circulación"),
+      nodo("span", "", "Salida ↑"),
+    );
+    const interior = nodo("div", "piso-interior");
+    const mapa = nodo("div", "mapa-circulacion");
+    const alaIzquierda = nodo("div", "ala ala-izquierda");
+    const alaDerecha = nodo("div", "ala ala-derecha");
     const tabPuesto = lista.some((p) => p.puesto === foco)
       ? foco
       : lista.some((p) => p.puesto === anteriores.get(zona))
         ? anteriores.get(zona)
         : lista[0].puesto;
-    // Creamos bloques de hasta 20 puestos y un carril por bloque. CSS decide cuántas columnas se ven.
-    for (let i = 0; i < lista.length; i += 20) {
-      const fila = nodo("div", "fila-puestos");
-      lista.slice(i, i + 20).forEach((p) => {
-        // Traducimos los datos al estado visual: un LIBRE con reserva aparece RESERVADO; otros estados desconocidos aparecen sin lectura.
-        const estado =
-          p.estado === "OCUPADO"
-            ? "OCUPADO"
-            : p.estado === "LIBRE"
-              ? p.reservado
-                ? "RESERVADO"
-                : "LIBRE"
-              : "DESCONOCIDO";
-        const nombres = {
-          LIBRE: "Libre",
-          OCUPADO: "Ocupado",
-          RESERVADO: "Reservado",
-          DESCONOCIDO: "Sin lectura",
-        };
-        const simbolos = {
-          LIBRE: "✓",
-          OCUPADO: "●",
-          RESERVADO: "R",
-          DESCONOCIDO: "?",
-        };
-        // Cada puesto es un botón real. La clase del estado permite que CSS cambie sus colores y apariencia.
-        const c = nodo("button", `celda ${estado}`);
-        c.type = "button";
-        // dataset guarda datos en atributos HTML data-*. El evento de clic los usa para identificar el sensor.
-        c.dataset.puesto = p.puesto;
-        c.dataset.zona = zona;
-        c.dataset.estado = p.estado;
-        // 0 permite llegar con Tab. -1 permite enfocar con las flechas sin recorrer cientos de botones con Tab.
-        c.tabIndex = p.puesto === tabPuesto ? 0 : -1;
-        c.setAttribute(
-          "aria-disabled",
-          String(Boolean(bloqueado || estado === "DESCONOCIDO")),
-        );
-        const accion = p.estado === "OCUPADO" ? "liberar" : "ocupar";
-        c.setAttribute(
-          // Esta descripción incluye puesto, estado, placa, brazo y acción para lectores de pantalla.
-          "aria-label",
-          `${p.puesto}: ${nombres[estado]}${p.placa ? `, placa ${p.placa}` : ""}, brazo ${p.brazo_abierto ? "abierto" : "cerrado"}. ${bloqueado || estado === "DESCONOCIDO" ? "Cambio no disponible" : `Activar para ${accion} sensor`}.`,
-        );
-        c.title = c.getAttribute("aria-label");
-        c.append(
-          nodo("span", "numero", p.puesto.slice(p.puesto.lastIndexOf("-") + 1)),
-        );
-        // En ocupados creamos un vehículo dibujado con CSS; en los demás estados mostramos un símbolo.
-        const icono = nodo(
-          "span",
-          estado === "OCUPADO" ? "vehiculo" : "icono",
-          estado === "OCUPADO" ? "" : simbolos[estado],
-        );
-        icono.setAttribute("aria-hidden", "true");
-        c.append(
-          icono,
-          nodo("span", "estado-puesto", nombres[estado]),
-          nodo(
-            "span",
-            `brazo${p.brazo_abierto ? "" : " cerrado"}`,
-            // Solo mostramos el estado recibido del brazo. La lógica para abrirlo o cerrarlo pertenece al backend.
-            p.brazo_abierto ? "↗ Abierto" : "— Cerrado",
-          ),
-        );
-        fila.append(c);
-      });
-      patio.append(fila);
-      // El carril es señalización visual y se oculta a lectores de pantalla con aria-hidden.
+    // Dos hileras de cinco puestos rodean un carril. La vía central conecta todos los módulos.
+    for (let i = 0; i < lista.length; i += 10) {
+      const modulo = nodo("div", "modulo-puestos");
+      const superior = nodo("div", "fila-puestos");
+      const inferior = nodo("div", "fila-puestos fila-inferior");
+      lista
+        .slice(i, i + 5)
+        .forEach((p) => superior.append(crearCelda(p, tabPuesto, bloqueado)));
+      lista
+        .slice(i + 5, i + 10)
+        .forEach((p) => inferior.append(crearCelda(p, tabPuesto, bloqueado)));
       const carril = nodo("div", "carril");
       carril.setAttribute("aria-hidden", "true");
+      const izquierda = (i / 10) % 2 === 0;
       carril.append(
-        nodo("span", "", "→"),
-        nodo("span", "", i === 0 ? "CIRCULACIÓN" : "PASO LIBRE"),
+        nodo("span", "flecha-carril", izquierda ? "→" : "←"),
+        nodo("span", "", "CIRCULACIÓN"),
+        nodo("span", "flecha-carril", izquierda ? "→" : "←"),
+      );
+      modulo.append(superior, carril, inferior);
+      const senda = nodo("div", "senda-peatonal");
+      senda.setAttribute("aria-hidden", "true");
+      senda.append(
+        nodo("span", "cebra"),
+        nodo("span", "", "Ruta peatonal"),
         nodo("span", "", "→"),
       );
-      patio.append(carril);
+      modulo.append(senda);
+      (izquierda ? alaIzquierda : alaDerecha).append(modulo);
     }
+    const via = nodo("div", "via-central");
+    via.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < Math.max(2, Math.ceil(lista.length / 20)); i++)
+      via.append(nodo("span", "", "↓"));
+    mapa.append(alaIzquierda, via, alaDerecha);
+    interior.append(mapa, serviciosPiso(zona));
+    const recorrido = nodo("div", "recorrido-piso");
+    recorrido.append(
+      nodo("span", "", "→ Recorrido peatonal hacia elevador y escaleras"),
+      nodo("span", "", "Conexión entre pisos ↗"),
+    );
+    patio.append(acceso, interior, recorrido);
     sec.append(cab, patio);
     fragmento.append(sec);
   }
-  // Si no hay resultados, explicamos si no hubo coincidencias, faltan puestos o todavía no hay conexión.
   if (!visibles.length)
     fragmento.append(
       nodo(
@@ -358,16 +562,18 @@ function dibujarPlano() {
             : "Esperando conexión con el servicio central.",
       ),
     );
-  // Sustituimos el contenido anterior por el nuevo plano completo.
   $("plano").replaceChildren(fragmento);
   if (foco)
     [...$("plano").querySelectorAll(".celda")]
       .find((c) => c.dataset.puesto === foco)
-      // Restauramos el foco sin desplazar la pantalla automáticamente.
+      ?.focus({ preventScroll: true });
+  else if (enlaceEnFoco)
+    [...$("plano").querySelectorAll("[data-ir-piso]")]
+      .find((c) => c.dataset.irPiso === enlaceEnFoco)
       ?.focus({ preventScroll: true });
 }
 
-// TECLADO: capturamos flechas, Home y End para recorrer los puestos de la zona.
+// Navegación espacial: las flechas siguen la posición real de los puestos, incluso entre carriles y en móvil.
 $("plano").addEventListener("keydown", (ev) => {
   const celda = ev.target.closest(".celda");
   if (
@@ -382,31 +588,41 @@ $("plano").addEventListener("keydown", (ev) => {
     ].includes(ev.key)
   )
     return;
-  // Evitamos que esas teclas desplacen la página mientras las usamos para navegar entre puestos.
   ev.preventDefault();
   const celdas = [...celda.closest(".zona").querySelectorAll(".celda")];
-  // Leemos las columnas reales de CSS para que arriba y abajo funcionen también en celulares.
-  const columnas = getComputedStyle(
-    celda.parentElement,
-  ).gridTemplateColumns.split(" ").length;
-  const indice = celdas.indexOf(celda);
-  const destino =
-    ev.key === "Home"
-      ? 0
-      : ev.key === "End"
-        ? celdas.length - 1
-        : indice +
-          {
-            ArrowLeft: -1,
-            ArrowRight: 1,
-            ArrowUp: -columnas,
-            ArrowDown: columnas,
-          }[ev.key];
-  // Limitamos el destino al primer y último puesto para no acceder a un índice inexistente.
-  const siguiente = celdas[Math.max(0, Math.min(celdas.length - 1, destino))];
-  celda.tabIndex = -1;
-  siguiente.tabIndex = 0;
-  siguiente.focus();
+  const ordenadas = [...celdas].sort((a, b) =>
+    a.dataset.puesto.localeCompare(b.dataset.puesto, "es", { numeric: true }),
+  );
+  let siguiente;
+  if (ev.key === "Home") siguiente = ordenadas[0];
+  else if (ev.key === "End") siguiente = ordenadas[ordenadas.length - 1];
+  else {
+    const rect = celda.getBoundingClientRect();
+    const horizontal = ["ArrowLeft", "ArrowRight"].includes(ev.key);
+    const signo = ["ArrowRight", "ArrowDown"].includes(ev.key) ? 1 : -1;
+    const opciones = celdas
+      .filter((c) => c !== celda)
+      .map((c) => {
+        const r = c.getBoundingClientRect();
+        const dx = r.left + r.width / 2 - rect.left - rect.width / 2;
+        const dy = r.top + r.height / 2 - rect.top - rect.height / 2;
+        const principal = (horizontal ? dx : dy) * signo;
+        const lateral = Math.abs(horizontal ? dy : dx);
+        return { c, principal, lateral };
+      })
+      .filter((o) => o.principal > 1);
+    const alineadas = opciones.filter(
+      (o) => o.lateral < (horizontal ? rect.height / 2 : rect.width / 2),
+    );
+    siguiente = (alineadas.length ? alineadas : opciones).sort(
+      (a, b) => a.principal + a.lateral * 4 - (b.principal + b.lateral * 4),
+    )[0]?.c;
+  }
+  if (siguiente) {
+    celdas.forEach((c) => (c.tabIndex = -1));
+    siguiente.tabIndex = 0;
+    siguiente.focus();
+  }
 });
 
 // ÓRDENES DEL SIMULADOR: bloquea acciones repetidas, envía POST, muestra éxito o error y refresca el panel.
@@ -438,6 +654,11 @@ async function ejecutar(url, mensaje) {
 // CLIC EN PUESTOS: un único manejador en el plano atiende también botones creados después de cada actualización.
 $("plano").addEventListener("click", (ev) => {
   // closest encuentra el botón aunque se pulse su número, su icono o su texto interior.
+  const enlacePiso = ev.target.closest("[data-ir-piso]");
+  if (enlacePiso) {
+    irAlPiso(enlacePiso.dataset.irPiso);
+    return;
+  }
   const c = ev.target.closest(".celda");
   // Además de informar el bloqueo con aria-disabled, impedimos ejecutar realmente la acción.
   if (!c || c.getAttribute("aria-disabled") === "true") return;
@@ -475,6 +696,10 @@ $("btn-reset").onclick = () =>
 $("btn-refresh").onclick = refrescar;
 // Cambiar de zona vuelve a dibujar usando los puestos que ya tenemos en memoria.
 $("zona-filtro").addEventListener("change", dibujarPlano);
+$("pisos").addEventListener("click", (ev) => {
+  const boton = ev.target.closest("[data-ir-piso]");
+  if (boton) irAlPiso(boton.dataset.irPiso);
+});
 // La búsqueda se aplica mientras escribimos, sin consultar otro endpoint.
 $("buscar").addEventListener("input", dibujarPlano);
 // Un único ciclo pendiente evita solicitudes y respuestas fuera de orden.
